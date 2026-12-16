@@ -81,11 +81,19 @@ def main():
         warnings.append("groups with no avatars are hidden: " + ", ".join(empty))
     bases = [b for b in base_order if b in used]
     index = {b: i for i, b in enumerate(bases)}
+    descs = src.get("descriptions", {})
+    if not isinstance(descs, dict):
+        fail(['"descriptions" must look like { "Group name": "text", ... }'])
+    for b in descs:
+        if b not in index:
+            warnings.append(f'description for "{b}" is ignored: no group has that name')
 
     data = {
         "title": str(src.get("title", "Avatars")),
         "updated": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
+        "description": str(src.get("description", "")).strip(),
         "bases": bases,
+        "descriptions": [str(descs.get(b, "")).strip() for b in bases],
         "avatars": [dict(a, base=index[a["base"]]) for a in avatars],
     }
     # Fingerprint of the list: the world only rebuilds the picker when this changes.
@@ -114,13 +122,16 @@ def write_preview(data):
         rows = [f'<li><a href="https://vrchat.com/home/avatar/{a["id"]}">{html.escape(a["name"]) or a["id"]}</a>'
                 f'{" <small>PC only</small>" if not a["quest"] else ""}</li>'
                 for a in data["avatars"] if a["base"] == bi]
-        sections.append(f"<h2>{html.escape(base)} <span>{len(rows)}</span></h2><ul>{''.join(rows)}</ul>")
+        desc = data["descriptions"][bi]
+        sections.append(f"<h2>{html.escape(base)} <span>{len(rows)}</span></h2>"
+                        + (f"<p>{html.escape(desc)}</p>" if desc else "") + f"<ul>{''.join(rows)}</ul>")
     page = f"""<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
 <title>{html.escape(data["title"])}</title><style>
 body{{margin:0;padding:24px;font:15px system-ui,sans-serif;background:#12141b;color:#e8eaf2}}
 h1{{margin:0 0 4px}} h2{{margin:28px 0 8px;font-size:18px}} h2 span,p,small{{color:#8a90a3;font-weight:400}}
 a{{color:#19a1f0}} li{{margin:3px 0}}
 </style></head><body><h1>{html.escape(data["title"])}</h1>
+{f"<p>{html.escape(data['description'])}</p>" if data["description"] else ""}
 <p>{len(data["avatars"])} avatars · updated {data["updated"]} · <a href="editor/">Edit the list</a></p>{''.join(sections)}</body></html>"""
     (OUT / "index.html").write_text(page, encoding="utf-8")
 

@@ -38,6 +38,13 @@
   .ghead { display:flex; align-items:center; gap:4px; padding:10px 10px 10px 16px; border-bottom:1px solid var(--line); }
   .ghead h2 { font-size:17px; margin:0; }
   .ghead .count { color:var(--dim); font-size:13px; margin:0 auto 0 8px; }
+  .desc { display:block; width:100%; box-sizing:border-box; resize:vertical; min-height:38px; border:0; border-bottom:1px solid var(--line);
+          background:transparent; color:var(--text); font:14px system-ui,sans-serif; padding:10px 16px; }
+  .desc::placeholder { color:var(--dim); }
+  .desc:focus { outline:none; background:var(--panel2); }
+  .overall { padding:12px 16px; display:grid; gap:8px; }
+  .overall input { font-size:16px; font-weight:600; }
+  .overall .desc { border:1px solid var(--line); border-radius:8px; padding:8px 10px; }
   .cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:10px; padding:14px; min-height:64px; }
   .card { position:relative; border-radius:10px; background:var(--panel2); border:1px solid transparent; padding:11px 13px;
           text-align:left; border-radius:10px; min-width:0; }
@@ -131,7 +138,7 @@ const $ = s => document.querySelector(s);
 
 // ---------- state ----------
 let cfg = loadCfg();
-let doc = { title: "Avatars", bases: [], avatars: [] };
+let doc = { title: "Avatars", description: "", descs: {}, bases: [], avatars: [] };
 let fileSha = null, branch = "main";
 let dirty = false, saving = false, editing = null, isNew = false;
 
@@ -177,7 +184,8 @@ async function load() {
   const f = await gh(`${repoPath()}/contents/avatars.json?ref=${branch}`);
   fileSha = f.sha;
   const parsed = JSON.parse(b64ToText(f.content));
-  doc = { title: parsed.title || "Avatars", bases: (parsed.bases || []).map(String), avatars: [] };
+  doc = { title: parsed.title || "Avatars", description: String(parsed.description || ""),
+          descs: Object.assign({}, parsed.descriptions || {}), bases: (parsed.bases || []).map(String), avatars: [] };
   for (const a of parsed.avatars || []) {
     doc.avatars.push({ name: a.name || "", base: a.base || "Unsorted", id: (a.id || "").toLowerCase(), quest: a.quest !== false });
   }
@@ -204,6 +212,14 @@ function render() {
   const main = $("#main");
   main.replaceChildren();
   const used = new Set(doc.avatars.map(a => a.base));
+  // What the world's header shows when "All" is picked
+  main.append(el("section", { class: "group" },
+    el("div", { class: "ghead" }, el("h2", { textContent: "All" }),
+      el("span", { class: "count", textContent: "shown in the world when \u201cAll\u201d is picked" })),
+    el("div", { class: "overall" },
+      el("input", { value: doc.title, maxLength: 40, "aria-label": "Title", placeholder: "Avatars",
+                    oninput: e => { doc.title = e.target.value; setDirty(true); } }),
+      descBox(doc.description, v => doc.description = v, "Description (optional)"))));
   if (!doc.bases.length) main.append(el("p", { class: "empty" }, "No groups yet. Use Add group to start."));
   doc.bases.forEach((base, bi) => {
     const items = doc.avatars.filter(a => a.base === base);
@@ -218,6 +234,8 @@ function render() {
         el("button", { class: "ghost", title: "Move group down", "aria-label": "Move group down", disabled: bi === doc.bases.length - 1, onclick: () => moveGroup(bi, 1) }, "↓"),
         el("button", { class: "ghost", onclick: () => renameGroup(base) }, "Rename"),
         el("button", { class: "ghost danger", onclick: () => deleteGroup(base) }, "Delete")),
+      descBox(doc.descs[base] || "", v => { if (v) doc.descs[base] = v; else delete doc.descs[base]; },
+              "Add a description, shown in the world when this group is picked (optional)"),
       cards);
     // Dropping on the group's empty space puts the avatar at the end of that group
     g.addEventListener("dragover", e => { if (dragId == null) return; e.preventDefault(); g.classList.add("drop"); });
@@ -225,6 +243,11 @@ function render() {
     g.addEventListener("drop", e => { e.preventDefault(); g.classList.remove("drop"); dropOn(base, null); });
     main.append(g);
   });
+}
+
+function descBox(value, set, placeholder) {
+  return el("textarea", { class: "desc", rows: 1, value, maxLength: 200, placeholder, "aria-label": placeholder,
+    oninput: e => { set(e.target.value.replace(/\s+/g, " ").trimStart()); setDirty(true); } });
 }
 
 let dragId = null;
@@ -269,13 +292,14 @@ function addGroup() { const n = askGroupName(""); if (n) { doc.bases.push(n); ch
 function renameGroup(old) {
   const n = askGroupName(old); if (!n) return;
   doc.bases[doc.bases.indexOf(old)] = n;
+  if (doc.descs[old]) { doc.descs[n] = doc.descs[old]; delete doc.descs[old]; }
   doc.avatars.forEach(a => { if (a.base === old) a.base = n; });
   changed();
 }
 function deleteGroup(base) {
   const n = doc.avatars.filter(a => a.base === base).length;
   if (n) { alert(`Move or remove the ${n} avatar${n > 1 ? "s" : ""} in "${base}" first.`); return; }
-  doc.bases.splice(doc.bases.indexOf(base), 1); changed();
+  doc.bases.splice(doc.bases.indexOf(base), 1); delete doc.descs[base]; changed();
 }
 function moveGroup(i, d) { const [b] = doc.bases.splice(i, 1); doc.bases.splice(i + d, 0, b); changed(); }
 
@@ -354,7 +378,11 @@ function toJson() {
   const J = JSON.stringify;
   const lines = doc.avatars.map(a =>
     `    { "name": ${J(a.name)}, "base": ${J(a.base)}, "id": ${J(a.id)}, "quest": ${a.quest} }`);
-  return `{\n  "title": ${J(doc.title)},\n  "bases": [${doc.bases.map(b => J(b)).join(", ")}],\n  "avatars": [\n${lines.join(",\n")}\n  ]\n}\n`;
+  const descs = doc.bases.filter(b => (doc.descs[b] || "").trim()).map(b => `    ${J(b)}: ${J(doc.descs[b].trim())}`);
+  return `{\n  "title": ${J(doc.title.trim() || "Avatars")},\n  "description": ${J(doc.description.trim())},\n` +
+    `  "bases": [${doc.bases.map(b => J(b)).join(", ")}],\n` +
+    `  "descriptions": {${descs.length ? "\n" + descs.join(",\n") + "\n  " : ""}},\n` +
+    `  "avatars": [\n${lines.join(",\n")}\n  ]\n}\n`;
 }
 
 async function save() {
