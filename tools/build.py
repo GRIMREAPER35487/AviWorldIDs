@@ -6,6 +6,7 @@ Builds the site/ folder that the VRChat world downloads:
   site/atlas-N.jpg    thumbnails packed 8 x 10 per image (VRChat loads one image every 5 s,
                       so packing them means 80 thumbnails arrive in one download)
   site/index.html     a preview page you can open in a browser to check the list
+  site/editor/        the web editor (copied from editor/)
 
 Run it locally with:  pip install pillow  then  python tools/build.py
 The GitHub Action runs it on every push and publishes site/ to GitHub Pages.
@@ -16,6 +17,7 @@ import html
 import json
 import os
 import re
+import shutil
 import sys
 from pathlib import Path
 
@@ -162,6 +164,9 @@ def main():
     data["hash"] = h.hexdigest()[:16]
     (OUT / "avatars.json").write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     write_preview(data)
+    if (ROOT / "editor").is_dir():
+        shutil.rmtree(OUT / "editor", ignore_errors=True)
+        shutil.copytree(ROOT / "editor", OUT / "editor")
 
     for w in warnings:
         print("warning: " + w)
@@ -195,7 +200,7 @@ h1{{margin:0 0 4px}} h2{{margin:28px 0 12px;font-size:18px}} h2 span,p{{color:#8
 .thumb{{aspect-ratio:4/3;border-radius:6px;background-size:{cols * 100}% {rows * 100}%;background-color:#262a36}}
 small{{color:#8a90a3}} code{{font-size:11px;color:#5d6377;word-break:break-all}}
 </style></head><body><h1>{html.escape(data["title"])}</h1>
-<p>{len(data["avatars"])} avatars · updated {data["updated"]}</p>{''.join(sections)}</body></html>"""
+<p>{len(data["avatars"])} avatars · updated {data["updated"]} · <a href="editor/" style="color:#19a1f0">Edit the list</a></p>{''.join(sections)}</body></html>"""
     (OUT / "index.html").write_text(page, encoding="utf-8")
 
 

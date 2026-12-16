@@ -3,7 +3,25 @@
 This repo is the avatar list for the world's avatar picker. Edit it here on GitHub
 and the world picks up the change. You don't need to re-upload the world.
 
-## Adding an avatar
+## The easy way: the web editor
+
+Open **https://YOURNAME.github.io/REPO/editor/** (your Pages address with `editor/` on the end).
+It shows your avatars as cards grouped by base. Click a card to edit it, drag cards between
+groups, add avatars and pictures, then press **Save**. Saving makes one commit to this repo,
+and the world updates a few minutes later.
+
+The first time, it asks for a GitHub access token:
+
+1. Go to GitHub > Settings > Developer settings > Fine-grained tokens > **Generate new token**.
+2. Pick an expiration date.
+3. **Repository access:** Only select repositories, then pick this repo.
+4. **Permissions:** Repository permissions, then **Contents: Read and write**.
+5. Generate it and paste it into the editor.
+
+The token stays in that browser only. Use **Sign out** to remove it. Anyone can open the editor
+page, but without a token they can't change anything.
+
+## Editing avatars.json by hand
 
 1. Open **avatars.json** and click the pencil icon to edit.
 2. Add a line to the `"avatars"` list:

@@ -1,0 +1,503 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Avatar list editor</title>
+<style>
+  :root { --bg:#0c0d12; --panel:#15171e; --panel2:#1c1f28; --line:#2a2e3a; --text:#eef0f5; --dim:#9aa0ae;
+          --blue:#19a1f0; --orange:#f08e19; --red:#ff5a5f; --radius:12px; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; }
+  button, input, select { font:inherit; color:inherit; }
+  button { cursor:pointer; border:1px solid var(--line); background:var(--panel2); border-radius:999px; padding:7px 16px; }
+  button:hover { border-color:#3d4252; }
+  button.primary { background:var(--text); color:var(--bg); border-color:var(--text); font-weight:600; }
+  button.primary:disabled { opacity:.4; cursor:default; }
+  button.ghost { background:none; border-color:transparent; color:var(--dim); padding:5px 10px; }
+  button.ghost:hover { color:var(--text); background:var(--panel2); }
+  button.danger { color:var(--red); }
+  input, select { width:100%; background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:9px 11px; }
+  input:focus, select:focus { outline:2px solid var(--blue); outline-offset:-1px; }
+  label { display:block; font-size:13px; color:var(--dim); margin:14px 0 5px; }
+  .hint { font-size:13px; color:var(--dim); margin:5px 0 0; }
+  .err { color:var(--red); font-size:13px; margin:5px 0 0; }
+  a { color:var(--blue); }
+
+  header { position:sticky; top:0; z-index:5; display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+           padding:14px 20px; background:rgba(12,13,18,.92); backdrop-filter:blur(8px); border-bottom:1px solid var(--line); }
+  header h1 { font-size:20px; margin:0 auto 0 0; }
+  #status { font-size:13px; color:var(--dim); }
+  #status.dirty { color:var(--orange); }
+  #status.bad { color:var(--red); }
+  main { padding:20px; max-width:1300px; margin:0 auto; }
+
+  .group { background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); margin:0 0 18px; }
+  .group.drop { border-color:var(--blue); }
+  .ghead { display:flex; align-items:center; gap:4px; padding:10px 10px 10px 16px; border-bottom:1px solid var(--line); }
+  .ghead h2 { font-size:17px; margin:0; }
+  .ghead .count { color:var(--dim); font-size:13px; margin:0 auto 0 8px; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:12px; padding:14px; min-height:80px; }
+  .card { position:relative; aspect-ratio:4/3; border-radius:10px; overflow:hidden; background:var(--panel2);
+          border:none; padding:0; text-align:left; outline-offset:3px; }
+  .card img { width:100%; height:100%; object-fit:cover; display:block; }
+  .card .noimg { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#4a4f5e; font-size:13px; }
+  .card .cap { position:absolute; left:0; right:0; bottom:0; padding:16px 10px 7px; background:linear-gradient(transparent,rgba(0,0,0,.78)); }
+  .card .cap b { display:block; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .card .cap span { display:block; font-size:12px; color:#c9ccd6; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .card .flag { position:absolute; top:7px; right:7px; font-size:11px; padding:2px 8px; border-radius:999px; background:rgba(0,0,0,.65); }
+  .card .flag.bad { background:var(--red); color:#fff; }
+  .card:hover { outline:2px solid var(--text); }
+  .card.dragging { opacity:.35; }
+  .card.insert { box-shadow:-8px 0 0 -4px var(--blue); }
+  .add { aspect-ratio:4/3; border-radius:10px; border:1px dashed var(--line); background:none; color:var(--dim); }
+  .add:hover { color:var(--text); border-color:var(--dim); }
+  .empty { color:var(--dim); text-align:center; padding:60px 20px; }
+
+  dialog { background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:16px; padding:0; width:min(520px,94vw); }
+  dialog::backdrop { background:rgba(0,0,0,.6); }
+  .dbody { padding:20px 22px 8px; max-height:75vh; overflow:auto; }
+  .dbody h2 { margin:0 0 4px; font-size:19px; }
+  .dfoot { display:flex; gap:8px; padding:14px 22px 18px; flex-wrap:wrap; }
+  .dfoot .spacer { margin-right:auto; }
+  .thumbpick { display:flex; gap:14px; align-items:center; }
+  .thumbpick .prev { width:140px; aspect-ratio:4/3; border-radius:8px; background:var(--bg); overflow:hidden; flex:none;
+                     display:flex; align-items:center; justify-content:center; color:#4a4f5e; font-size:12px; }
+  .thumbpick .prev img { width:100%; height:100%; object-fit:cover; }
+  .row2 { display:flex; gap:10px; } .row2 > * { flex:1; }
+  .check { display:flex; align-items:center; gap:8px; margin-top:14px; color:var(--text); font-size:14px; }
+  .check input { width:auto; }
+  ol.steps { padding-left:20px; color:var(--dim); font-size:14px; } ol.steps li { margin:4px 0; } ol.steps b { color:var(--text); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Avatar list editor</h1>
+  <span id="status"></span>
+  <button id="addGroupBtn" hidden>Add group</button>
+  <button id="saveBtn" class="primary" hidden disabled>Save</button>
+  <button id="signOutBtn" class="ghost" hidden>Sign out</button>
+</header>
+<main id="main"><p class="empty">Loading…</p></main>
+
+<!-- Sign in -->
+<dialog id="loginDlg">
+  <form method="dialog" class="dbody" id="loginForm">
+    <h2>Connect to GitHub</h2>
+    <p class="hint">Saving commits straight to your repo, so the editor needs an access token that can edit it. The token stays in this browser only.</p>
+    <ol class="steps">
+      <li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">new fine-grained token</a>.</li>
+      <li>Name it anything and pick an <b>expiration</b>.</li>
+      <li><b>Repository access:</b> Only select repositories, then pick <b id="repoNameHint">this repo</b>.</li>
+      <li><b>Permissions:</b> Repository permissions, then <b>Contents: Read and write</b>.</li>
+      <li>Generate it and paste it below.</li>
+    </ol>
+    <label for="tokenIn">Access token</label>
+    <input id="tokenIn" type="password" autocomplete="off" placeholder="github_pat_…" required>
+    <div class="row2">
+      <div><label for="ownerIn">GitHub user</label><input id="ownerIn" required></div>
+      <div><label for="repoIn">Repo</label><input id="repoIn" required></div>
+    </div>
+    <p class="err" id="loginErr"></p>
+  </form>
+  <div class="dfoot"><span class="spacer"></span><button class="primary" form="loginForm" id="loginBtn">Connect</button></div>
+</dialog>
+
+<!-- Edit avatar -->
+<dialog id="editDlg">
+  <form method="dialog" class="dbody" id="editForm">
+    <h2 id="editTitle">Edit avatar</h2>
+    <label for="fName">Name</label>
+    <input id="fName" required maxlength="80">
+    <label for="fId">Avatar ID or link</label>
+    <input id="fId" required placeholder="avtr_… or a vrchat.com avatar link" autocomplete="off">
+    <p class="err" id="idErr"></p>
+    <div class="row2">
+      <div><label for="fBase">Group</label><select id="fBase"></select></div>
+      <div><label for="fAuthor">Author (optional)</label><input id="fAuthor" maxlength="60"></div>
+    </div>
+    <label class="check"><input type="checkbox" id="fQuest"> Works on Quest / mobile</label>
+    <label>Thumbnail</label>
+    <div class="thumbpick">
+      <div class="prev" id="fPrev">No picture</div>
+      <div>
+        <input type="file" id="fFile" accept="image/*" hidden>
+        <button type="button" id="pickBtn">Choose picture</button>
+        <p class="hint">Cropped to 4:3, like VRChat thumbnails.</p>
+      </div>
+    </div>
+    <div class="row2" style="margin-top:16px">
+      <button type="button" id="upBtn">Move earlier</button>
+      <button type="button" id="downBtn">Move later</button>
+    </div>
+  </form>
+  <div class="dfoot">
+    <button class="danger" id="delBtn">Remove</button>
+    <span class="spacer"></span>
+    <button id="cancelBtn">Cancel</button>
+    <button class="primary" id="doneBtn">Done</button>
+  </div>
+</dialog>
+
+<script>
+"use strict";
+const API = "https://api.github.com";
+const ID_RE = /avtr_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
+const $ = s => document.querySelector(s);
+
+// ---------- state ----------
+let cfg = loadCfg();
+let doc = { title: "Avatars", bases: [], avatars: [] };
+let fileSha = null, branch = "main";
+let thumbs = new Set();            // file names in thumbs/ on GitHub
+const pending = new Map();         // file name -> { b64, url } waiting to be saved
+let dirty = false, saving = false, editing = null, isNew = false, editPic = null;
+
+function loadCfg() {
+  let c = {};
+  try { c = JSON.parse(localStorage.getItem("aviEditor") || "{}"); } catch {}
+  if (!c.owner && location.hostname.endsWith(".github.io")) {
+    c.owner = location.hostname.split(".")[0];
+    c.repo = location.pathname.split("/").filter(Boolean)[0] || "";
+  }
+  return c;
+}
+function saveCfg() { try { localStorage.setItem("aviEditor", JSON.stringify(cfg)); } catch {} }
+
+// ---------- GitHub ----------
+async function gh(path, opts = {}) {
+  const res = await fetch(API + path, {
+    ...opts,
+    headers: { Authorization: "Bearer " + cfg.token, Accept: "application/vnd.github+json",
+               "X-GitHub-Api-Version": "2022-11-28", ...(opts.body ? { "Content-Type": "application/json" } : {}) },
+  });
+  if (res.status === 404 && opts.allow404) return null;
+  if (!res.ok) {
+    let msg = res.status + "";
+    try { msg = (await res.json()).message || msg; } catch {}
+    const e = new Error(msg); e.status = res.status; throw e;
+  }
+  return res.status === 204 ? null : res.json();
+}
+const repoPath = () => `/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}`;
+const b64ToText = b64 => new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/\s/g, "")), c => c.charCodeAt(0)));
+
+async function connect() {
+  const repo = await gh(repoPath());
+  if (!repo.permissions || !repo.permissions.push)
+    throw new Error("This token can read the repo but not edit it. Give it Contents: Read and write.");
+  branch = repo.default_branch;
+  await load();
+}
+
+async function load() {
+  setStatus("Loading…");
+  const f = await gh(`${repoPath()}/contents/avatars.json?ref=${branch}`);
+  fileSha = f.sha;
+  const parsed = JSON.parse(b64ToText(f.content));
+  doc = { title: parsed.title || "Avatars", bases: (parsed.bases || []).map(String), avatars: [] };
+  for (const a of parsed.avatars || []) {
+    doc.avatars.push({ name: a.name || "", base: a.base || "Unsorted", id: (a.id || "").toLowerCase(),
+                       author: a.author || "", quest: a.quest !== false, image: a.image || "" });
+  }
+  for (const a of doc.avatars) if (!doc.bases.includes(a.base)) doc.bases.push(a.base);
+  const list = await gh(`${repoPath()}/contents/thumbs?ref=${branch}`, { allow404: true });
+  thumbs = new Set((list || []).map(x => x.name));
+  pending.clear();
+  setDirty(false);
+  render();
+  setStatus(doc.avatars.length + " avatars in " + doc.bases.length + " groups");
+  ["addGroupBtn", "saveBtn", "signOutBtn"].forEach(id => $("#" + id).hidden = false);
+}
+
+// ---------- thumbnails ----------
+function thumbFile(a) {
+  if (a.image) return a.image;
+  for (const ext of [".png", ".jpg", ".jpeg", ".webp"]) if (thumbs.has(a.id + ext) || pending.has(a.id + ext)) return a.id + ext;
+  return "";
+}
+function thumbUrl(file) {
+  if (!file) return "";
+  if (pending.has(file)) return pending.get(file).url;
+  if (!thumbs.has(file)) return "";
+  return `https://raw.githubusercontent.com/${cfg.owner}/${cfg.repo}/${branch}/thumbs/${encodeURIComponent(file)}`;
+}
+function toThumb(file) {
+  // Crop to 4:3 and shrink, so the repo stays small and the picture matches the world's cards.
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const W = 800, H = 600, c = document.createElement("canvas");
+      c.width = W; c.height = H;
+      const s = Math.max(W / img.width, H / img.height);
+      const w = img.width * s, h = img.height * s;
+      c.getContext("2d").drawImage(img, (W - w) / 2, (H - h) / 2, w, h);
+      URL.revokeObjectURL(img.src);
+      const url = c.toDataURL("image/jpeg", 0.88);
+      resolve({ url, b64: url.split(",")[1] });
+    };
+    img.onerror = () => reject(new Error("That file isn't a picture this browser can read."));
+    img.src = URL.createObjectURL(file);
+  });
+}
+
+// ---------- render ----------
+function el(tag, props = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (k === "class") e.className = v;
+    else if (k in e) e[k] = v; else e.setAttribute(k, v);
+  }
+  for (const k of kids) if (k != null) e.append(k);
+  return e;
+}
+
+function render() {
+  const main = $("#main");
+  main.replaceChildren();
+  const used = new Set(doc.avatars.map(a => a.base));
+  if (!doc.bases.length) main.append(el("p", { class: "empty" }, "No groups yet. Use Add group to start."));
+  doc.bases.forEach((base, bi) => {
+    const items = doc.avatars.filter(a => a.base === base);
+    const cards = el("div", { class: "cards" });
+    for (const a of items) cards.append(cardEl(a));
+    cards.append(el("button", { class: "add", type: "button", onclick: () => openEdit(null, base) }, "+ Add avatar"));
+    const g = el("section", { class: "group" },
+      el("div", { class: "ghead" },
+        el("h2", { textContent: base }),
+        el("span", { class: "count", textContent: items.length + (items.length === 1 ? " avatar" : " avatars") + (used.has(base) ? "" : " · hidden in the world until it has one") }),
+        el("button", { class: "ghost", title: "Move group up", "aria-label": "Move group up", disabled: bi === 0, onclick: () => moveGroup(bi, -1) }, "↑"),
+        el("button", { class: "ghost", title: "Move group down", "aria-label": "Move group down", disabled: bi === doc.bases.length - 1, onclick: () => moveGroup(bi, 1) }, "↓"),
+        el("button", { class: "ghost", onclick: () => renameGroup(base) }, "Rename"),
+        el("button", { class: "ghost danger", onclick: () => deleteGroup(base) }, "Delete")),
+      cards);
+    // Dropping on the group's empty space puts the avatar at the end of that group
+    g.addEventListener("dragover", e => { if (dragId == null) return; e.preventDefault(); g.classList.add("drop"); });
+    g.addEventListener("dragleave", e => { if (!g.contains(e.relatedTarget)) g.classList.remove("drop"); });
+    g.addEventListener("drop", e => { e.preventDefault(); g.classList.remove("drop"); dropOn(base, null); });
+    main.append(g);
+  });
+}
+
+let dragId = null;
+function cardEl(a) {
+  const file = thumbFile(a), url = thumbUrl(file);
+  const bad = !ID_RE.test(a.id) || !a.name.trim();
+  const c = el("button", { class: "card", type: "button", draggable: true, title: "Click to edit, drag to move",
+                           onclick: () => openEdit(a) },
+    url ? el("img", { src: url, alt: "", loading: "lazy" }) : el("span", { class: "noimg", textContent: "No picture" }),
+    el("span", { class: "cap" }, el("b", { textContent: a.name || "Unnamed" }),
+                                 el("span", { textContent: a.author ? "by " + a.author : a.id })),
+    bad ? el("span", { class: "flag bad", textContent: "Needs fixing" }) : (!a.quest ? el("span", { class: "flag", textContent: "PC only" }) : null));
+  c.addEventListener("dragstart", e => { dragId = a; c.classList.add("dragging"); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", a.id); });
+  c.addEventListener("dragend", () => { dragId = null; c.classList.remove("dragging"); document.querySelectorAll(".insert,.drop").forEach(x => x.classList.remove("insert", "drop")); });
+  c.addEventListener("dragover", e => { if (dragId == null || dragId === a) return; e.preventDefault(); e.stopPropagation(); c.classList.add("insert"); });
+  c.addEventListener("dragleave", () => c.classList.remove("insert"));
+  c.addEventListener("drop", e => { e.preventDefault(); e.stopPropagation(); c.classList.remove("insert"); dropOn(a.base, a); });
+  return c;
+}
+
+function dropOn(base, before) {
+  const a = dragId; dragId = null;
+  if (!a || a === before) return;
+  doc.avatars.splice(doc.avatars.indexOf(a), 1);
+  a.base = base;
+  let i;
+  if (before) i = doc.avatars.indexOf(before);
+  else { // after the last avatar in this group, or at the end
+    i = doc.avatars.length;
+    for (let k = doc.avatars.length - 1; k >= 0; k--) if (doc.avatars[k].base === base) { i = k + 1; break; }
+  }
+  doc.avatars.splice(i, 0, a);
+  changed();
+}
+
+// ---------- groups ----------
+function askGroupName(current) {
+  const n = (prompt("Group name (usually the avatar base, like Rusk or Manuka):", current || "") || "").trim();
+  if (!n || n === current) return null;
+  if (doc.bases.includes(n)) { alert(`There's already a group called "${n}".`); return null; }
+  return n;
+}
+function addGroup() { const n = askGroupName(""); if (n) { doc.bases.push(n); changed(); } }
+function renameGroup(old) {
+  const n = askGroupName(old); if (!n) return;
+  doc.bases[doc.bases.indexOf(old)] = n;
+  doc.avatars.forEach(a => { if (a.base === old) a.base = n; });
+  changed();
+}
+function deleteGroup(base) {
+  const n = doc.avatars.filter(a => a.base === base).length;
+  if (n) { alert(`Move or remove the ${n} avatar${n > 1 ? "s" : ""} in "${base}" first.`); return; }
+  doc.bases.splice(doc.bases.indexOf(base), 1); changed();
+}
+function moveGroup(i, d) { const [b] = doc.bases.splice(i, 1); doc.bases.splice(i + d, 0, b); changed(); }
+
+// ---------- edit dialog ----------
+function openEdit(a, base) {
+  isNew = !a;
+  editing = a || { name: "", base: base || doc.bases[0] || "Unsorted", id: "", author: "", quest: true, image: "" };
+  editPic = null;
+  $("#editTitle").textContent = isNew ? "Add avatar" : "Edit avatar";
+  $("#fName").value = editing.name; $("#fId").value = editing.id; $("#fAuthor").value = editing.author;
+  $("#fQuest").checked = editing.quest; $("#idErr").textContent = "";
+  $("#fBase").replaceChildren(...doc.bases.map(b => el("option", { value: b, textContent: b })));
+  $("#fBase").value = editing.base;
+  showPreview(thumbUrl(thumbFile(editing)));
+  $("#delBtn").hidden = isNew; $("#upBtn").parentElement.hidden = isNew;
+  $("#editDlg").showModal();
+  (isNew ? $("#fId") : $("#fName")).focus();
+}
+function showPreview(url) { $("#fPrev").replaceChildren(url ? el("img", { src: url, alt: "" }) : "No picture"); }
+function readId() { const m = $("#fId").value.match(ID_RE); return m ? m[0].toLowerCase() : ""; }
+
+$("#fId").addEventListener("input", () => {
+  const id = readId();
+  $("#idErr").textContent = !$("#fId").value.trim() || id ? "" : "That doesn't contain an avatar ID (avtr_…).";
+  if (id && $("#fId").value.trim() !== id) $("#fId").value = id; // a pasted link becomes the bare ID
+});
+$("#pickBtn").onclick = () => $("#fFile").click();
+$("#fFile").onchange = async () => {
+  const f = $("#fFile").files[0]; $("#fFile").value = "";
+  if (!f) return;
+  try { editPic = await toThumb(f); showPreview(editPic.url); } catch (e) { alert(e.message); }
+};
+$("#cancelBtn").onclick = () => $("#editDlg").close();
+$("#editForm").addEventListener("submit", e => { e.preventDefault(); $("#doneBtn").click(); }); // Enter key
+$("#doneBtn").onclick = () => {
+  const id = readId(), name = $("#fName").value.trim();
+  if (!id) { $("#idErr").textContent = "Paste the avatar's ID (avtr_…) or its vrchat.com link."; $("#fId").focus(); return; }
+  if (!name) { $("#fName").focus(); return; }
+  const dup = doc.avatars.find(x => x.id === id && x !== editing);
+  if (dup && !confirm(`"${dup.name}" already uses this ID. Add it anyway?`)) return;
+  const a = editing;
+  const newBase = $("#fBase").value;
+  Object.assign(a, { name, id, author: $("#fAuthor").value.trim(), quest: $("#fQuest").checked });
+  if (editPic) {
+    const file = id + ".jpg";
+    pending.set(file, editPic); // replaces any unsaved or saved copy, so it uploads again
+    a.image = file;
+  }
+  if (isNew) { a.base = newBase; doc.avatars.push(a); }
+  else if (newBase !== a.base) { // move to the end of the new group
+    doc.avatars.splice(doc.avatars.indexOf(a), 1);
+    a.base = newBase;
+    let i = doc.avatars.length;
+    for (let k = doc.avatars.length - 1; k >= 0; k--) if (doc.avatars[k].base === newBase) { i = k + 1; break; }
+    doc.avatars.splice(i, 0, a);
+  }
+  $("#editDlg").close(); changed();
+};
+$("#delBtn").onclick = () => {
+  if (!confirm(`Remove "${editing.name || "this avatar"}" from the list?`)) return;
+  doc.avatars.splice(doc.avatars.indexOf(editing), 1);
+  $("#editDlg").close(); changed();
+};
+function nudge(d) { // swap with the neighbour in the same group (for phones, where dragging doesn't work)
+  const same = doc.avatars.filter(x => x.base === editing.base);
+  const j = same.indexOf(editing) + d;
+  if (j < 0 || j >= same.length) return;
+  const i1 = doc.avatars.indexOf(editing), i2 = doc.avatars.indexOf(same[j]);
+  [doc.avatars[i1], doc.avatars[i2]] = [doc.avatars[i2], doc.avatars[i1]];
+  changed();
+}
+$("#upBtn").onclick = () => nudge(-1);
+$("#downBtn").onclick = () => nudge(1);
+
+// ---------- save ----------
+function setStatus(t, cls = "") { const s = $("#status"); s.textContent = t; s.className = cls; }
+function setDirty(d) {
+  dirty = d;
+  $("#saveBtn").disabled = !d || saving;
+  if (d) setStatus("Unsaved changes", "dirty");
+}
+function changed() { setDirty(true); render(); }
+
+function toJson() {
+  const J = JSON.stringify;
+  const lines = doc.avatars.map(a =>
+    `    { "name": ${J(a.name)}, "base": ${J(a.base)}, "id": ${J(a.id)}, "author": ${J(a.author)}, "quest": ${a.quest}, "image": ${J(a.image)} }`);
+  return `{\n  "title": ${J(doc.title)},\n  "bases": [${doc.bases.map(b => J(b)).join(", ")}],\n  "avatars": [\n${lines.join(",\n")}\n  ]\n}\n`;
+}
+
+async function save() {
+  const bad = doc.avatars.filter(a => !ID_RE.test(a.id) || !a.name.trim());
+  if (bad.length) { alert(`Fix the avatars marked "Needs fixing" first (${bad.length}).`); return; }
+  saving = true; setDirty(true); setStatus("Saving…");
+  try {
+    // Refuse to overwrite a list someone changed on GitHub since this page loaded it
+    const cur = await gh(`${repoPath()}/contents/avatars.json?ref=${branch}`);
+    if (cur.sha !== fileSha) throw new Error("avatars.json was changed on GitHub after you opened the editor. Copy down your changes, reload the page and make them again.");
+    const ref = await gh(`${repoPath()}/git/ref/heads/${branch}`);
+    const head = ref.object.sha;
+    const commit = await gh(`${repoPath()}/git/commits/${head}`);
+    const tree = [];
+    for (const [file, p] of pending) {
+      if (p.saved || !doc.avatars.some(a => a.image === file)) continue; // already uploaded, or its avatar was removed
+      const blob = await gh(`${repoPath()}/git/blobs`, { method: "POST", body: JSON.stringify({ content: p.b64, encoding: "base64" }) });
+      tree.push({ path: "thumbs/" + file, mode: "100644", type: "blob", sha: blob.sha });
+    }
+    const json = await gh(`${repoPath()}/git/blobs`, { method: "POST", body: JSON.stringify({ content: toJson(), encoding: "utf-8" }) });
+    tree.push({ path: "avatars.json", mode: "100644", type: "blob", sha: json.sha });
+    const newTree = await gh(`${repoPath()}/git/trees`, { method: "POST", body: JSON.stringify({ base_tree: commit.tree.sha, tree }) });
+    const newCommit = await gh(`${repoPath()}/git/commits`, { method: "POST",
+      body: JSON.stringify({ message: "Update avatar list from the editor", tree: newTree.sha, parents: [head] }) });
+    await gh(`${repoPath()}/git/refs/heads/${branch}`, { method: "PATCH", body: JSON.stringify({ sha: newCommit.sha }) });
+
+    fileSha = json.sha;
+    for (const [f, p] of pending) { thumbs.add(f); p.saved = true; } // keep the local copy for display; GitHub's image cache lags
+    saving = false; setDirty(false);
+    const s = $("#status");
+    s.className = ""; s.replaceChildren("Saved. The world updates in a few minutes (",
+      el("a", { href: `https://github.com/${cfg.owner}/${cfg.repo}/actions`, target: "_blank", rel: "noopener", textContent: "build progress" }), ").");
+  } catch (e) {
+    saving = false; setDirty(true);
+    setStatus("Couldn't save: " + e.message, "bad");
+    if (e.status === 401) signIn("Your token was rejected or has expired. Make a new one.");
+  }
+}
+
+// ---------- sign in / out ----------
+function signIn(msg) {
+  $("#tokenIn").value = ""; $("#ownerIn").value = cfg.owner || ""; $("#repoIn").value = cfg.repo || "";
+  $("#repoNameHint").textContent = cfg.repo || "this repo";
+  $("#loginErr").textContent = msg || "";
+  $("#main").replaceChildren(el("p", { class: "empty" }, "Connect to GitHub to edit the list."));
+  setStatus("");
+  if (!$("#loginDlg").open) $("#loginDlg").showModal();
+}
+$("#loginDlg").addEventListener("cancel", e => e.preventDefault());
+$("#loginForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  cfg = { token: $("#tokenIn").value.trim(), owner: $("#ownerIn").value.trim(), repo: $("#repoIn").value.trim() };
+  $("#loginBtn").disabled = true; $("#loginErr").textContent = "";
+  try { await connect(); saveCfg(); $("#loginDlg").close(); }
+  catch (err) {
+    $("#loginErr").textContent = err.status === 401 ? "GitHub didn't accept that token."
+      : err.status === 404 ? "Can't see that repo with this token. Check the user, repo name and the token's repository access."
+      : err.message;
+  }
+  $("#loginBtn").disabled = false;
+});
+$("#signOutBtn").onclick = () => {
+  if (dirty && !confirm("You have unsaved changes. Sign out anyway?")) return;
+  try { localStorage.removeItem("aviEditor"); } catch {}
+  cfg = { owner: cfg.owner, repo: cfg.repo }; dirty = false;
+  ["addGroupBtn", "saveBtn", "signOutBtn"].forEach(id => $("#" + id).hidden = true);
+  signIn("Signed out. The token was removed from this browser.");
+};
+$("#addGroupBtn").onclick = addGroup;
+$("#saveBtn").onclick = save;
+window.addEventListener("beforeunload", e => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
+
+// ---------- start ----------
+(async () => {
+  if (!cfg.token) return signIn();
+  try { await connect(); }
+  catch (e) { signIn(e.status === 401 ? "Your saved token no longer works. Make a new one." : "Couldn't load: " + e.message); }
+})();
+</script>
+</body>
+</html>
