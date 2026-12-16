@@ -1,0 +1,24 @@
+{
+  "title": "Avatars",
+  "bases": [
+    "Unsorted"
+  ],
+  "avatars": [
+    { "name": "Avatar 1", "base": "Unsorted", "id": "avtr_ff29e8e7-f80b-4035-b3c9-a106ed134c65", "author": "", "quest": true, "image": "" },
+    { "name": "Avatar 2", "base": "Unsorted", "id": "avtr_e48f3f96-f456-4e4a-9d93-2e0dea61ee78", "author": "", "quest": true, "image": "" },
+    { "name": "Avatar 3", "base": "Unsorted", "id": "avtr_05e8ffa6-6ece-4fb7-9730-924ad55a4a8b", "author": "", "quest": true, "image": "" },
+    { "name": "Avatar 4", "base": "Unsorted", "id": "avtr_00afd5f6-765d-462d-adce-c2cb3d1f055d", "author": "", "quest": true, "image": "" },
+    { "name": "Avatar 5", "base": "Unsorted", "id": "avtr_0407787f-586e-4a69-a47a-7cc6210fbf04", "author": "", "quest": true, "image": "" },
+    { "name": "Avatar 6", "base": "Unsorted", "id": "avtr_e07a8efb-b3d8-4552-b34a-274046824e4e", "author": "", "quest": true, "image": "" },
+    { "name": "Avatar 7", "base": "Unsorted", "id": "avtr_1e07b9cf-af10-4606-bc39-117819f2e1a1", "author": "", "quest": true, "image": "" },
+    { "name": "Avatar 8", "base": "Unsorted", "id": "avtr_300332ab-590b-4fc1-a705-4f08e7257676", "author": "", "quest": true, "image": "" },
+    { "name": "Avatar 9", "base": "Unsorted", "id": "avtr_e2523e94-2793-4d44-8fa5-fa34e124c125", "author": "", "quest": true, "image": "" },
+    { "name": "Avatar 10", "base": "Unsorted", "id": "avtr_d00acef4-8512-4a2a-8420-6560db7596e3", "author": "", "quest": true, "image": "" },
+    { "name": "Avatar 11", "base": "Unsorted", "id": "avtr_ca7fb0a9-d44e-4650-9491-57e0cce115ee", "author": "", "quest": true, "image": "" },
+    { "name": "Avatar 12", "base": "Unsorted", "id": "avtr_ebab0ac1-f7c7-4da7-a625-face17039b93", "author": "", "quest": true, "image": "" },
+    { "name": "Avatar 13", "base": "Unsorted", "id": "avtr_d3b21cf7-f0f8-489c-8157-bded8da21ec8", "author": "", "quest": true, "image": "" },
+    { "name": "Avatar 14", "base": "Unsorted", "id": "avtr_630f28cb-3640-48c9-9099-094fed735648", "author": "", "quest": true, "image": "" },
+    { "name": "Avatar 15", "base": "Unsorted", "id": "avtr_da767709-2ee6-4496-ae4c-4fad59b0a932", "author": "", "quest": true, "image": "" },
+    { "name": "Avatar 16", "base": "Unsorted", "id": "avtr_a0f26df1-9d05-4f43-8d0b-c3323550a049", "author": "", "quest": true, "image": "" }
+  ]
+}
