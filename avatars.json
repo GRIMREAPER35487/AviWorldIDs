@@ -1,6 +1,13 @@
 {
   "title": "Avatars",
-  "bases": ["Nova | Classic", "Druffle", "Nardo | Classic"],
+  "description": "Click any avatar to wear it. Pick a base on the left to narrow it down.",
+  "bases": ["Nova | Modern", "Druffle", "Nova | Classic", "Nardo | Classic"],
+  "descriptions": {
+    "Nova | Modern": "The newest version of my Nova, built on the latest base and set up with Nemu.",
+    "Druffle": "The current version of my Druffle.",
+    "Nova | Classic": "Legacy versions of my Nova on the classic base. These aren't updated anymore.",
+    "Nardo | Classic": "Legacy versions of my Nardo. These aren't updated anymore."
+  },
   "avatars": [
     { "name": "", "base": "Nova | Classic", "id": "avtr_2b7f3f07-fa6c-4fc6-8ebb-a25282f861f8", "quest": true },
     { "name": "", "base": "Nova | Classic", "id": "avtr_36446506-1683-4b59-81bc-3c6f7b77b749", "quest": true },
@@ -16,6 +23,18 @@
     { "name": "", "base": "Druffle", "id": "avtr_ff29e8e7-f80b-4035-b3c9-a106ed134c65", "quest": true },
     { "name": "", "base": "Druffle", "id": "avtr_da767709-2ee6-4496-ae4c-4fad59b0a932", "quest": true },
     { "name": "", "base": "Nardo | Classic", "id": "avtr_e07a8efb-b3d8-4552-b34a-274046824e4e", "quest": true },
-    { "name": "", "base": "Nardo | Classic", "id": "avtr_00afd5f6-765d-462d-adce-c2cb3d1f055d", "quest": true }
+    { "name": "", "base": "Nardo | Classic", "id": "avtr_00afd5f6-765d-462d-adce-c2cb3d1f055d", "quest": true },
+    { "name": "", "base": "Nova | Modern", "id": "avtr_91d876b2-61d4-4c47-8e83-cd42a111d980", "quest": true },
+    { "name": "", "base": "Nova | Modern", "id": "avtr_b0944300-fb12-47df-a344-2e1c32f55f21", "quest": true },
+    { "name": "", "base": "Nova | Modern", "id": "avtr_3c2b934f-61b2-4a20-a900-b31d85e8f1d9", "quest": true },
+    { "name": "", "base": "Nova | Modern", "id": "avtr_50232265-6f0e-4a00-818e-4620b43d875f", "quest": true },
+    { "name": "", "base": "Nova | Modern", "id": "avtr_3ca41d40-f744-461d-b1a1-08752b962839", "quest": true },
+    { "name": "", "base": "Nova | Modern", "id": "avtr_7c8bd18e-cc5d-4a35-83a5-d0cf4303fc7f", "quest": true },
+    { "name": "", "base": "Nova | Modern", "id": "avtr_bf3bf1ab-782e-4197-962b-e03351656ff7", "quest": true },
+    { "name": "", "base": "Nova | Modern", "id": "avtr_66bf7cca-6757-42e3-8d1a-8a63ffa2d206", "quest": true },
+    { "name": "", "base": "Nova | Modern", "id": "avtr_b4324df7-faa4-4113-bc5c-e3a1fffeeee5", "quest": true },
+    { "name": "", "base": "Nova | Modern", "id": "avtr_9749efa6-2119-4f29-ad43-60395ee1f6da", "quest": true },
+    { "name": "", "base": "Nova | Modern", "id": "avtr_17a4dde3-2ffe-4239-ad6b-a1391d9bedc1", "quest": true },
+    { "name": "", "base": "Nova | Modern", "id": "avtr_262cc3a1-6cc2-4a62-84a5-3d51d4c614bd", "quest": true }
   ]
 }
